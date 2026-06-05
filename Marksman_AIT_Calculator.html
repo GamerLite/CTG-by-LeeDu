@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marksman AIT — Shot Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Barlow:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #CC1A1A;
+    --red-dark: #9e1414;
+    --red-light: rgba(204,26,26,0.08);
+    --bg: #0f0f0f;
+    --bg2: #161616;
+    --bg3: #1e1e1e;
+    --bg4: #252525;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8e6e1;
+    --text2: #9a9790;
+    --text3: #5e5c57;
+    --font-display: 'Barlow Condensed', sans-serif;
+    --font-body: 'Barlow', sans-serif;
+  }
+
+  html { font-size: 15px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* TOP BAR */
+  #topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 20px;
+    height: 48px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #topbar .badge {
+    background: var(--red);
+    color: #fff;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    padding: 3px 8px;
+    border-radius: 3px;
+  }
+  #topbar .title-text {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: 0.06em;
+    color: var(--text);
+    text-transform: uppercase;
+  }
+  #topbar .sep { width: 1px; height: 24px; background: var(--border); margin: 0 4px; }
+  #topbar .subtitle { font-size: 12px; color: var(--text3); letter-spacing: 0.04em; }
+  #topbar .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  #search-input {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    padding: 6px 12px;
+    width: 200px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  #search-input:focus { border-color: var(--red); }
+  #search-input::placeholder { color: var(--text3); }
+
+  /* LAYOUT */
+  #layout { display: flex; flex: 1; overflow: hidden; }
+
+  /* SIDEBAR */
+  #sidebar {
+    width: 230px;
+    min-width: 230px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #nav { flex: 1; overflow-y: auto; padding: 10px 0 20px; }
+  #nav::-webkit-scrollbar { width: 4px; }
+  #nav::-webkit-scrollbar-track { background: transparent; }
+  #nav::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 4px; }
+
+  .zone-header {
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 14px 18px 5px;
+  }
+  .zone-header:not(:first-child) { margin-top: 4px; }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    padding: 7px 18px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text2);
+    border-left: 2px solid transparent;
+    transition: all 0.12s;
+    user-select: none;
+    line-height: 1.3;
+  }
+  .nav-item:hover { color: var(--text); background: var(--bg3); }
+  .nav-item.active {
+    color: #fff;
+    border-left-color: var(--red);
+    background: rgba(204,26,26,0.1);
+    font-weight: 500;
+  }
+
+  /* CONTENT */
+  #content { flex: 1; overflow-y: auto; background: var(--bg); }
+  #content::-webkit-scrollbar { width: 5px; }
+  #content::-webkit-scrollbar-track { background: transparent; }
+  #content::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 4px; }
+
+  #content-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    padding: 18px 28px 14px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .zone-pill {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--red);
+    background: var(--red-light);
+    padding: 2px 8px;
+    border-radius: 3px;
+    margin-bottom: 6px;
+  }
+  #content-header h2 {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #fff;
+    line-height: 1;
+  }
+  #content-header p.desc {
+    margin-top: 5px;
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  #content-body { padding: 24px 28px 48px; }
+
+  /* SECTIONS */
+  .section { margin-bottom: 28px; }
+  .section h3 {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+
+  .info-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 11px 15px;
+    margin-bottom: 8px;
+  }
+  .info-card .label {
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 4px;
+  }
+  .info-card .value { font-size: 13px; color: var(--text); line-height: 1.65; }
+  .info-card .value strong { color: #fff; font-weight: 500; }
+  .info-card .value em { color: var(--text2); font-style: italic; }
+
+  .alert {
+    border-radius: 6px;
+    padding: 11px 14px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .alert-red { background: rgba(204,26,26,0.1); border-left: 3px solid var(--red); color: var(--text); }
+  .alert-red strong { color: #ff6b6b; font-weight: 500; }
+  .alert-yellow { background: rgba(210,140,0,0.1); border-left: 3px solid #d28c00; color: var(--text); }
+  .alert-yellow strong { color: #f0a820; font-weight: 500; }
+  .alert-blue { background: rgba(50,110,200,0.1); border-left: 3px solid #2469c8; color: var(--text); }
+  .alert-blue strong { color: #6aabff; }
+  .alert-green { background: rgba(40,160,80,0.1); border-left: 3px solid #28a050; color: var(--text); }
+  .alert-green strong { color: #5ddb8a; font-weight: 500; }
+
+  .step-list { display: flex; flex-direction: column; gap: 8px; }
+  .step { display: flex; gap: 12px; align-items: flex-start; }
+  .step-num {
+    min-width: 24px; height: 24px; border-radius: 50%;
+    background: var(--red); color: #fff;
+    font-family: var(--font-display); font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 1px; flex-shrink: 0;
+  }
+  .step-num.letter { border-radius: 4px; font-size: 13px; min-width: 26px; height: 22px; }
+  .step-text { font-size: 13px; color: var(--text); line-height: 1.65; padding-top: 2px; }
+  .step-text strong { color: #fff; font-weight: 500; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .table-wrap { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
+  th {
+    background: var(--bg3);
+    font-family: var(--font-display);
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text3); padding: 9px 13px;
+    text-align: left; border-bottom: 1px solid var(--border);
+  }
+  td { padding: 9px 13px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: top; line-height: 1.55; }
+  td strong { color: #fff; font-weight: 500; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg2); }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+
+  .tag-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .tag { font-size: 12px; padding: 3px 10px; border-radius: 20px; background: var(--bg3); border: 1px solid var(--border); color: var(--text2); line-height: 1.5; }
+  .tag.red { background: rgba(204,26,26,0.12); border-color: rgba(204,26,26,0.3); color: #ff8080; }
+
+  /* CALCULATOR SPECIFIC */
+  .calc-row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .calc-field { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 130px; }
+  .calc-field label {
+    font-family: var(--font-display);
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text3);
+  }
+  .calc-field input, .calc-field select {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    padding: 7px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .calc-field input:focus, .calc-field select:focus { border-color: var(--red); }
+
+  .result-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 10px; }
+  .result-block {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 13px;
+  }
+  .result-block .r-label {
+    font-family: var(--font-display);
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text3); margin-bottom: 4px;
+  }
+  .result-block .r-value {
+    font-family: var(--font-display);
+    font-size: 28px; font-weight: 700;
+    color: #fff; line-height: 1;
+  }
+  .result-block .r-value.highlight { color: var(--red); }
+  .result-block .r-sub { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+  .formula-block {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px 13px;
+    font-family: monospace;
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.85;
+    margin-top: 10px;
+    white-space: pre-wrap;
+  }
+
+  .keybind {
+    display: inline-block;
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--text2);
+    padding: 1px 6px;
+  }
+
+  .green-text { color: #4caf50; font-weight: 500; }
+  .yellow-text { color: #f0a820; font-weight: 500; }
+  .red-text { color: var(--red); font-weight: 500; }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <span class="badge">CTG</span>
+  <span class="title-text">Marksman AIT</span>
+  <div class="sep"></div>
+  <span class="subtitle">Written by WO. Marco · Marksman AIT Trainer</span>
+  <div class="topbar-right">
+    <input type="text" id="search-input" placeholder="Search sections..." oninput="filterNav(this.value)">
+  </div>
+</div>
+
+<div id="layout">
+  <div id="sidebar">
+    <div id="nav"></div>
+  </div>
+  <div id="content">
+    <div id="content-header">
+      <div class="zone-pill" id="ch-zone"></div>
+      <h2 id="ch-title"></h2>
+      <p class="desc" id="ch-desc"></p>
+    </div>
+    <div id="content-body"></div>
+  </div>
+</div>
+
+<script>
+const AMMO = {
+  mk319: {
+    label: 'Mk319 mod 0',
+    bc: 0.37, bcVal: 3, mv: 790,
+    drop: {100:0.0,150:-0.2,200:-0.4,250:-0.7,300:-1.0,350:-1.4,400:-1.8,450:-2.3,500:-2.8,550:-3.4,600:-4.0,650:-4.8,700:-5.6,750:-6.5,800:-7.5,850:-8.6,900:-9.8,950:-11.1,1000:-12.5}
+  },
+  mk316: {
+    label: 'Mk316 mod 0',
+    bc: 0.243, bcVal: 2, mv: 745,
+    drop: {100:0.0,150:-0.3,200:-0.5,250:-0.9,300:-1.3,350:-1.8,400:-2.4,450:-3.0,500:-3.7,550:-4.5,600:-5.4,650:-6.4,700:-7.5,750:-8.7,800:-10.1,850:-11.5,900:-13.1,950:-14.9,1000:-16.8}
+  }
+};
+
+function rangeMil(r) {
+  if (r <= 500) return r / 1000;
+  const tbl = {600:0.7,700:0.8,800:0.9,900:1.0,1000:1.1,1100:1.2,1200:1.3};
+  const key = Math.round(r / 100) * 100;
+  return tbl[key] !== undefined ? tbl[key] : r / 1000;
+}
+
+function interpolateDrop(ammo, range) {
+  const d = ammo.drop;
+  const steps = Object.keys(d).map(Number).sort((a,b)=>a-b);
+  if (range <= steps[0]) return d[steps[0]];
+  if (range >= steps[steps.length-1]) return d[steps[steps.length-1]];
+  let lo, hi;
+  for (let i=0; i<steps.length-1; i++) {
+    if (range >= steps[i] && range <= steps[i+1]) { lo=steps[i]; hi=steps[i+1]; break; }
+  }
+  const frac = (range - lo) / (hi - lo);
+  return d[lo] + frac * (d[hi] - d[lo]);
+}
+
+function tof(range, mv) { return range / (mv * 0.85); }
+
+const SECTIONS = [
+{id:"overview", zone:"Reference", label:"Overview", desc:"What this calculator covers and how to use it.",
+content:()=>`
+<div class="section"><h3>Purpose</h3>
+<div class="info-card"><div class="value">This tool automates the three core shot calculations from the Marksman AIT range card: <strong>bullet drop correction</strong>, <strong>wind correction</strong> (Todd Hodnett formula), and <strong>moving target lead</strong>. Switch between tabs in the sidebar to access each calculator.</div></div>
+</div>
+<div class="section"><h3>Ammo Types</h3>
+<div class="two-col">
+<div class="info-card"><div class="label">Mk319 mod 0</div><div class="value">Standard engagement rounds. BC = 0.37. Primary ammo. Lower drop than Mk316.</div></div>
+<div class="info-card"><div class="label">Mk316 mod 0</div><div class="value">Armour piercing. BC = 0.243. Slightly more drop at range. Use against light armour.</div></div>
+</div>
+</div>
+<div class="section"><h3>Quick Reference — Hotkeys</h3>
+<div class="table-wrap"><table><thead><tr><th>Action</th><th>Default Key</th></tr></thead><tbody>
+<tr><td>Lase Range</td><td><span class="keybind">T</span></td></tr>
+<tr><td>Scope Minor Adj Up</td><td><span class="keybind">Page Up</span></td></tr>
+<tr><td>Scope Minor Adj Down</td><td><span class="keybind">Page Down</span></td></tr>
+<tr><td>Hold Breath</td><td><span class="keybind">Left Shift</span></td></tr>
+<tr><td>Deploy Weapon</td><td><span class="keybind">C</span></td></tr>
+<tr><td>Check Wind</td><td><span class="keybind">Left Shift + K</span></td></tr>
+<tr><td>Wind correction right</td><td><span class="keybind">Left Ctrl + Page Down</span></td></tr>
+<tr><td>Wind correction left</td><td><span class="keybind">Left Ctrl + Page Up</span></td></tr>
+</tbody></table></div>
+</div>
+<div class="section"><h3>Scope Reticle</h3>
+<div class="two-col">
+<div class="info-card"><div class="label">Dash</div><div class="value">= 0.5 Mildot / MRAD</div></div>
+<div class="info-card"><div class="label">Circle</div><div class="value">= 1.0 Mildot / MRAD</div></div>
+</div>
+<div class="info-card"><div class="label">Y-Axis (vertical)</div><div class="value">Distance correction. Default zero is 100m. Positive mildots increase range from zero. Negative mildots decrease range from zero.</div></div>
+<div class="info-card"><div class="label">X-Axis (horizontal)</div><div class="value">Wind correction. Dial using <span class="keybind">Left Ctrl + Page Up/Down</span>.</div></div>
+</div>
+`},
+
+{id:"drop", zone:"Calculators", label:"Bullet Drop", desc:"Scope correction in MRAD for any range.",
+content:()=>`
+<div class="section"><h3>Inputs</h3>
+<div class="calc-row">
+  <div class="calc-field">
+    <label>Ammo type</label>
+    <select id="d-ammo" onchange="calcDrop()">
+      <option value="mk319">Mk319 mod 0 — standard</option>
+      <option value="mk316">Mk316 mod 0 — AP</option>
+    </select>
+  </div>
+  <div class="calc-field">
+    <label>Target range (m)</label>
+    <input type="number" id="d-range" value="500" min="100" max="1000" step="1" oninput="calcDrop()">
+  </div>
+</div>
+</div>
+<div class="section"><h3>Result</h3>
+<div class="result-row">
+  <div class="result-block">
+    <div class="r-label">Scope correction</div>
+    <div class="r-value highlight" id="d-scope">—</div>
+    <div class="r-sub">set with Page Up / Down</div>
+  </div>
+  <div class="result-block">
+    <div class="r-label">Raw bullet drop</div>
+    <div class="r-value" id="d-raw">—</div>
+    <div class="r-sub">mildots (negative = drop)</div>
+  </div>
+  <div class="result-block">
+    <div class="r-label">Interpolated between</div>
+    <div class="r-value" id="d-between" style="font-size:18px;padding-top:4px">—</div>
+    <div class="r-sub">nearest range card steps</div>
+  </div>
+</div>
+<div class="formula-block" id="d-math"></div>
+</div>
+<div class="section"><h3>How to Apply</h3>
+<div class="step-list">
+<div class="step"><div class="step-num">1</div><div class="step-text">Lase the target with the rangefinder — <span class="keybind">T</span>.</div></div>
+<div class="step"><div class="step-num">2</div><div class="step-text">Enter the range above. Read the <strong>scope correction</strong> value.</div></div>
+<div class="step"><div class="step-num">3</div><div class="step-text">Use <span class="keybind">Page Up</span> / <span class="keybind">Page Down</span> until the scope reads that number.</div></div>
+<div class="step"><div class="step-num">4</div><div class="step-text">Aim centre-mass and fire. Adjust on miss using the X/Y axes of the reticle.</div></div>
+</div>
+</div>
+`},
+
+{id:"wind", zone:"Calculators", label:"Wind Correction", desc:"Todd Hodnett formula — mildot hold for any wind.",
+content:()=>`
+<div class="section"><h3>Inputs</h3>
+<div class="calc-row">
+  <div class="calc-field">
+    <label>Ammo type</label>
+    <select id="w-ammo" onchange="calcWind()">
+      <option value="mk319">Mk319 mod 0 — BC 0.37 → 3</option>
+      <option value="mk316">Mk316 mod 0 — BC 0.243 → 2</option>
+    </select>
+  </div>
+  <div class="calc-field">
+    <label>Target range (m)</label>
+    <input type="number" id="w-range" value="500" min="100" max="1000" step="1" oninput="calcWind()">
+  </div>
+</div>
+<div class="calc-row">
+  <div class="calc-field">
+    <label>Wind speed (m/s)</label>
+    <input type="number" id="w-speed" value="3" min="0" max="20" step="0.5" oninput="calcWind()">
+  </div>
+  <div class="calc-field">
+    <label>Wind direction (clock)</label>
+    <select id="w-dir" onchange="calcWind()">
+      <option value="0.0">12 o'clock — headwind (0.0×)</option>
+      <option value="0.5">1 o'clock (0.5×)</option>
+      <option value="0.7">2 o'clock (0.7×)</option>
+      <option value="1.0">3 o'clock — full cross (1.0×)</option>
+      <option value="0.7">4 o'clock (0.7×)</option>
+      <option value="0.5">5 o'clock (0.5×)</option>
+      <option value="0.0">6 o'clock — tailwind (0.0×)</option>
+      <option value="0.5">7 o'clock (0.5×)</option>
+      <option value="0.7">8 o'clock (0.7×)</option>
+      <option value="1.0">9 o'clock — full cross (1.0×)</option>
+      <option value="0.7">10 o'clock (0.7×)</option>
+      <option value="0.5">11 o'clock (0.5×)</option>
+    </select>
+  </div>
+  <div class="calc-field">
+    <label>Wind side</label>
+    <select id="w-side">
+      <option value="right">From the right</option>
+      <option value="left">From the left</option>
+    </select>
+  </div>
+</div>
+</div>
+<div class="section"><h3>Result</h3>
+<div class="result-row">
+  <div class="result-block">
+    <div class="r-label">Mildot hold</div>
+    <div class="r-value highlight" id="w-result">—</div>
+    <div class="r-sub" id="w-keybind">—</div>
+  </div>
+  <div class="result-block">
+    <div class="r-label">Speed in mph</div>
+    <div class="r-value" id="w-mph">—</div>
+    <div class="r-sub">for formula</div>
+  </div>
+  <div class="result-block">
+    <div class="r-label">Range mil value</div>
+    <div class="r-value" id="w-rmil">—</div>
+    <div class="r-sub">with velocity bleed</div>
+  </div>
+  <div class="result-block">
+    <div class="r-label">Cross factor</div>
+    <div class="r-value" id="w-cross">—</div>
+    <div class="r-sub">from direction</div>
+  </div>
+</div>
+<div class="formula-block" id="w-math"></div>
+</div>
+<div class="section"><h3>Formula Reference</h3>
+<div class="info-card"><div class="label">Todd Hodnett Quick Windage</div><div class="value"><strong>wind mph ÷ BC first decimal × range mil = mildot hold</strong><br>Then multiply by cross factor for non-perpendicular wind. Developed for USMC, Navy SEALs, and US Army snipers.</div></div>
+<div class="two-col">
+<div class="info-card"><div class="label">Mk319 BC → 3</div><div class="value">BC = 0.37, first decimal = 3</div></div>
+<div class="info-card"><div class="label">Mk316 BC → 2</div><div class="value">BC = 0.243, first decimal = 2</div></div>
+</div>
+</div>
+`},
+
+{id:"lead", zone:"Calculators", label:"Moving Target", desc:"Lead mildots for a target in motion.",
+content:()=>`
+<div class="section"><h3>Inputs</h3>
+<div class="alert alert-red"><strong>Avoid moving shots wherever possible.</strong> If engaging AI, wait for the target to stop. Hover the reticle and fire at the moment of stillness.</div>
+<div class="calc-row" style="margin-top:12px">
+  <div class="calc-field">
+    <label>Ammo type</label>
+    <select id="l-ammo" onchange="calcLead()">
+      <option value="mk319">Mk319 mod 0</option>
+      <option value="mk316">Mk316 mod 0</option>
+    </select>
+  </div>
+  <div class="calc-field">
+    <label>Target range (m)</label>
+    <input type="number" id="l-range" value="400" min="50" max="1000" step="1" oninput="calcLead()">
+  </div>
+</div>
+<div class="calc-row">
+  <div class="calc-field">
+    <label>Target speed (m/s)</label>
+    <input type="number" id="l-speed" value="1.4" min="0.5" max="10" step="0.1" oninput="calcLead()">
+  </div>
+  <div class="calc-field">
+    <label>Movement angle</label>
+    <select id="l-dir" onchange="calcLead()">
+      <option value="1.0">Perpendicular — full cross</option>
+      <option value="0.7">45° angle</option>
+      <option value="0.0">Straight toward / away</option>
+    </select>
+  </div>
+</div>
+<div class="info-card"><div class="label">Speed reference</div><div class="value">Walk ≈ 1.4 m/s &nbsp;·&nbsp; Jog ≈ 2.5 m/s &nbsp;·&nbsp; Run ≈ 3.5 m/s &nbsp;·&nbsp; Sprint ≈ 5.5 m/s</div></div>
+</div>
+<div class="section"><h3>Result</h3>
+<div class="result-row">
+  <div class="result-block">
+    <div class="r-label">Lead mildots</div>
+    <div class="r-value highlight" id="l-result">—</div>
+    <div class="r-sub">aim this far ahead</div>
+  </div>
+  <div class="result-block">
+    <div class="r-label">Time of flight</div>
+    <div class="r-value" id="l-tof">—</div>
+    <div class="r-sub">seconds</div>
+  </div>
+  <div class="result-block">
+    <div class="r-label">Target moves</div>
+    <div class="r-value" id="l-dist">—</div>
+    <div class="r-sub">meters during flight</div>
+  </div>
+</div>
+<div class="formula-block" id="l-math"></div>
+</div>
+`},
+
+{id:"equipment", zone:"Reference", label:"Equipment", desc:"Gear list, optics, and SSWT kit usage.",
+content:()=>`
+<div class="section"><h3>Primary Kit</h3>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Notes</th></tr></thead><tbody>
+<tr><td><strong>Range Card</strong></td><td>Updates per weapon and ammo. Most important item. Bind the open hotkey.</td></tr>
+<tr><td><strong>MicroDAGR GPS</strong></td><td>Wind speed in kph, grid ref, elevation, bearing. Configure → big screen. Show → bottom-right overlay.</td></tr>
+<tr><td><strong>SSWT Kit</strong></td><td>Adjustable tripod. Place via ACE self menu. Deploy with <span class="keybind">C</span>. Eliminates weapon sway. Works with any mountable weapon.</td></tr>
+<tr><td><strong>Spotting Scope</strong></td><td>32× zoom, Night Vision. Classified as vehicle — use Get In to look through it. Leave with vehicle exit key.</td></tr>
+<tr><td><strong>Rangefinder</strong></td><td>20× zoom, Night Vision. Lase with <span class="keybind">T</span>. Range held until next lase.</td></tr>
+</tbody></table></div>
+</div>
+<div class="section"><h3>Weapons</h3>
+<div class="table-wrap"><table><thead><tr><th>Weapon</th><th>Role</th><th>Max Effective</th></tr></thead><tbody>
+<tr><td><strong>HK417A2 20" (VFG)</strong></td><td>Primary. Single and full auto.</td><td>1200m</td></tr>
+<tr><td><strong>Glock 18</strong></td><td>Secondary. Single and full auto.</td><td>200m</td></tr>
+<tr><td><strong>MP7A2</strong></td><td>Secondary. Single and full auto.</td><td>—</td></tr>
+</tbody></table></div>
+<div class="alert alert-yellow"><strong>Note:</strong> Marksman magazines are unique. Mag swapping with non-Marksmen is not possible.</div>
+</div>
+<div class="section"><h3>M85541A SSDS (MRDS) Scope</h3>
+<div class="info-card"><div class="label">Zoom</div><div class="value">3× – 15×. Toggle with <span class="keybind">Mouse Btn 4 / 5</span> or <span class="keybind">+/- NUM</span>. Only scope with internal Night Vision.</div></div>
+<div class="info-card"><div class="label">Default Zero</div><div class="value">100m. All range card corrections are relative to this.</div></div>
+<div class="two-col">
+<div class="info-card"><div class="label">Dash</div><div class="value">0.5 Mildot / MRAD</div></div>
+<div class="info-card"><div class="label">Circle</div><div class="value">1.0 Mildot / MRAD</div></div>
+</div>
+</div>
+`},
+
+{id:"positioning", zone:"Reference", label:"Positioning", desc:"How to select, hold, and leave a marksman position.",
+content:()=>`
+<div class="section"><h3>Position Selection</h3>
+<div class="step-list">
+<div class="step"><div class="step-num">1</div><div class="step-text">Stay within effective range — nothing over <strong>1000m</strong> as a working rule.</div></div>
+<div class="step"><div class="step-num">2</div><div class="step-text">Ensure you can see chest-up on the target for proper identification.</div></div>
+<div class="step"><div class="step-num">3</div><div class="step-text">Blend into surroundings — avoid colour contrast, silhouetting, skylining, and unnecessary movement.</div></div>
+<div class="step"><div class="step-num">4</div><div class="step-text">Choose a position that is easy to leave and not easy to be pinched in.</div></div>
+</div>
+</div>
+<div class="section"><h3>Target Priority — Personnel (Mk319)</h3>
+<div class="tag-grid">
+<span class="tag red">HVT</span><span class="tag red">Sniper / Marksman</span><span class="tag red">Squad / Team Lead</span><span class="tag red">RTO / Officer</span><span class="tag red">Armed Medic</span>
+<span class="tag">HMG</span><span class="tag">Statics</span><span class="tag">LMG</span><span class="tag">AT / HAT / AA</span><span class="tag">Engineer</span><span class="tag">Grenadier</span>
+</div>
+<div class="alert alert-red"><strong>Never engage:</strong> Civilians, UN, IDAP, friendly forces, police forces.</div>
+</div>
+<div class="section"><h3>Target Priority — Vehicles (Mk316)</h3>
+<div class="info-card"><div class="label">Viable</div><div class="value">Jeep, Ural, Lada, basic civilian vehicles.</div></div>
+<div class="info-card"><div class="label">Situational</div><div class="value">Armoured truck, MRAP, BTR (tyres), half-track, lightly armoured helicopters, open-top boats.</div></div>
+<div class="info-card"><div class="label">Do not engage</div><div class="value">MBT, tracked vehicles, jets.</div></div>
+</div>
+<div class="section"><h3>Exfil Procedure</h3>
+<div class="step-list">
+<div class="step"><div class="step-num">1</div><div class="step-text">Radio TL / SL before leaving. State new position or confirm you are leaving the AO.</div></div>
+<div class="step"><div class="step-num">2</div><div class="step-text">Leave the same way you entered — crawl out if you crawled in.</div></div>
+<div class="step"><div class="step-num">3</div><div class="step-text">Retrieve all gear: SSWT kit and spotting scope must come with you.</div></div>
+<div class="step"><div class="step-num">4</div><div class="step-text">Do not leave your buddy.</div></div>
+<div class="step"><div class="step-num">5</div><div class="step-text">If fully compromised — radio TL / SL that you are spotted, then move away from the threat.</div></div>
+</div>
+</div>
+`},
+
+{id:"rangecard", zone:"Reference", label:"Range Card Guide", desc:"How to read and interpolate the range card.",
+content:()=>`
+<div class="section"><h3>Card Columns</h3>
+<div class="table-wrap"><table><thead><tr><th>Column</th><th>What it means</th></tr></thead><tbody>
+<tr><td><strong>Target Range (m)</strong></td><td>Fixed column. Use your rangefinder to match this.</td></tr>
+<tr><td><strong>Bullet Drop (MRAD)</strong></td><td>Negative = drop below zero. Use Page Up / Down to set scope to the <em>opposite</em> value. Card reads −3.5 → set scope to 3.5.</td></tr>
+<tr><td><strong>Wind (4 m/s base)</strong></td><td>Wind correction for 4 m/s full crosswind. Divide by 4 to get per-m/s base, then scale to actual wind.</td></tr>
+</tbody></table></div>
+</div>
+<div class="section"><h3>Interpolating Between Range Steps</h3>
+<div class="info-card"><div class="value">If your target range falls <strong>between</strong> two listed steps, use the Bullet Drop calculator on the left — it handles interpolation automatically. Manual method:</div></div>
+<div class="step-list">
+<div class="step"><div class="step-num">1</div><div class="step-text">Find the two nearest steps above and below your range.</div></div>
+<div class="step"><div class="step-num">2</div><div class="step-text">Subtract lower MRAD from upper MRAD to get the difference.</div></div>
+<div class="step"><div class="step-num">3</div><div class="step-text">Divide difference by step size, multiply by how far your range is from the lower step.</div></div>
+<div class="step"><div class="step-num">4</div><div class="step-text">Add that to the lower MRAD value. Round to one decimal.</div></div>
+</div>
+<div class="formula-block">Example: Target = 678m
+Steps: 650m = 4.8 MRAD, 700m = 5.6 MRAD
+Diff: 5.6 − 4.8 = 0.8
+Scale: 0.8 ÷ 50 × 28 = 0.448
+Result: 4.8 + 0.448 = 5.248 → 5.3 MRAD scope correction</div>
+</div>
+<div class="section"><h3>Wind — Range Card Method</h3>
+<div class="step-list">
+<div class="step"><div class="step-num">1</div><div class="step-text">Find your range row. Note the 4 m/s wind value.</div></div>
+<div class="step"><div class="step-num">2</div><div class="step-text">Divide by 4 to get the 1 m/s base mildot.</div></div>
+<div class="step"><div class="step-num">3</div><div class="step-text">Multiply by actual wind speed.</div></div>
+<div class="step"><div class="step-num">4</div><div class="step-text">Divide by 10, then multiply by cross factor × 10 (e.g. NW = 0.7 → multiply by 7).</div></div>
+<div class="step"><div class="step-num">5</div><div class="step-text">Round down. Apply left or right using <span class="keybind">Left Ctrl + Page Up / Down</span>.</div></div>
+</div>
+<div class="alert alert-blue"><strong>No time?</strong> Check wind speed and direction, estimate using mildots, fire and adjust.</div>
+</div>
+`},
+];
+
+const NAV_EL = document.getElementById('nav');
+const CB = document.getElementById('content-body');
+const CHZONE = document.getElementById('ch-zone');
+const CHTITLE = document.getElementById('ch-title');
+const CHDESC = document.getElementById('ch-desc');
+const CONTENT = document.getElementById('content');
+
+let active = 'overview';
+
+function renderNav(filter = '') {
+  const zones = [...new Set(SECTIONS.map(s => s.zone))];
+  NAV_EL.innerHTML = '';
+  zones.forEach(z => {
+    const items = SECTIONS.filter(s => s.zone === z && (
+      !filter || s.label.toLowerCase().includes(filter) || s.desc.toLowerCase().includes(filter)
+    ));
+    if (!items.length) return;
+    const zl = document.createElement('div');
+    zl.className = 'zone-header';
+    zl.textContent = z;
+    NAV_EL.appendChild(zl);
+    items.forEach(s => {
+      const el = document.createElement('div');
+      el.className = 'nav-item' + (s.id === active ? ' active' : '');
+      el.textContent = s.label;
+      el.onclick = () => navigate(s.id);
+      NAV_EL.appendChild(el);
+    });
+  });
+}
+
+function navigate(id) {
+  active = id;
+  const s = SECTIONS.find(x => x.id === id);
+  if (!s) return;
+  CHZONE.textContent = s.zone;
+  CHTITLE.textContent = s.label;
+  CHDESC.textContent = s.desc;
+  CB.innerHTML = s.content();
+  CONTENT.scrollTop = 0;
+  renderNav(document.getElementById('search-input').value.toLowerCase());
+  if (id === 'drop') calcDrop();
+  if (id === 'wind') calcWind();
+  if (id === 'lead') calcLead();
+}
+
+function filterNav(val) {
+  renderNav(val.toLowerCase());
+}
+
+function calcDrop() {
+  const ammo = AMMO[document.getElementById('d-ammo')?.value || 'mk319'];
+  const range = parseFloat(document.getElementById('d-range')?.value) || 500;
+  const dropVal = interpolateDrop(ammo, range);
+  const scope = -dropVal;
+  const steps = Object.keys(ammo.drop).map(Number).sort((a,b)=>a-b);
+  const exact = ammo.drop[range] !== undefined;
+  let lo, hi;
+  if (!exact) {
+    for (let i=0; i<steps.length-1; i++) {
+      if (range > steps[i] && range < steps[i+1]) { lo=steps[i]; hi=steps[i+1]; break; }
+    }
+  }
+
+  const se = document.getElementById('d-scope');
+  const re = document.getElementById('d-raw');
+  const be = document.getElementById('d-between');
+  const me = document.getElementById('d-math');
+  if (!se) return;
+
+  se.textContent = scope.toFixed(1);
+  re.textContent = dropVal.toFixed(2);
+  be.textContent = exact ? 'exact step' : `${lo}m – ${hi}m`;
+
+  let math = '';
+  if (!exact && lo !== undefined && hi !== undefined) {
+    const dLo = ammo.drop[lo], dHi = ammo.drop[hi];
+    const diff = dHi - dLo;
+    const frac = (range - lo) / (hi - lo);
+    math = `Range ${lo}m → ${Math.abs(dLo).toFixed(1)} mrad
+Range ${hi}m → ${Math.abs(dHi).toFixed(1)} mrad
+Diff: ${diff.toFixed(3)} × frac(${frac.toFixed(3)}) = ${(diff*frac).toFixed(3)}
+Drop: ${Math.abs(dLo).toFixed(1)} + ${Math.abs(diff*frac).toFixed(3)} = ${Math.abs(dropVal).toFixed(2)}
+Scope correction = ${scope.toFixed(1)} (opposite of drop)`;
+  } else {
+    math = `Exact range step found.\nDrop = ${dropVal.toFixed(2)} mrad → scope correction = ${scope.toFixed(1)}`;
+  }
+  me.textContent = math;
+}
+
+function calcWind() {
+  const ammo = AMMO[document.getElementById('w-ammo')?.value || 'mk319'];
+  const range = parseFloat(document.getElementById('w-range')?.value) || 500;
+  const speedMs = parseFloat(document.getElementById('w-speed')?.value) || 0;
+  const cross = parseFloat(document.getElementById('w-dir')?.value) || 1.0;
+  const side = document.getElementById('w-side')?.value || 'right';
+
+  const mph = speedMs * 2.2369;
+  const rmil = rangeMil(range);
+  const raw = (mph / ammo.bcVal) * rmil;
+  const final = raw * cross;
+
+  const re = document.getElementById('w-result');
+  if (!re) return;
+
+  re.textContent = final.toFixed(2);
+  document.getElementById('w-mph').textContent = mph.toFixed(2);
+  document.getElementById('w-rmil').textContent = rmil.toFixed(2);
+  document.getElementById('w-cross').textContent = cross.toFixed(1) + '×';
+
+  const keyStr = side === 'right' ? 'Left Ctrl + Page Down' : 'Left Ctrl + Page Up';
+  document.getElementById('w-keybind').textContent = keyStr;
+
+  document.getElementById('w-math').textContent =
+`Speed: ${speedMs} m/s × 2.237 = ${mph.toFixed(3)} mph
+Formula: ${mph.toFixed(3)} ÷ ${ammo.bcVal} × ${rmil.toFixed(2)} (range mil) = ${raw.toFixed(4)}
+Cross factor ${cross}: ${raw.toFixed(4)} × ${cross} = ${final.toFixed(4)}
+Final hold: ${final.toFixed(2)} mildots — apply with ${keyStr}`;
+}
+
+function calcLead() {
+  const ammo = AMMO[document.getElementById('l-ammo')?.value || 'mk319'];
+  const range = parseFloat(document.getElementById('l-range')?.value) || 400;
+  const spd = parseFloat(document.getElementById('l-speed')?.value) || 1.4;
+  const dir = parseFloat(document.getElementById('l-dir')?.value) || 1.0;
+
+  const t = tof(range, ammo.mv);
+  const dist = spd * t * dir;
+  const mils = (dist / range) * 1000;
+
+  const re = document.getElementById('l-result');
+  if (!re) return;
+  re.textContent = mils.toFixed(2);
+  document.getElementById('l-tof').textContent = t.toFixed(2) + 's';
+  document.getElementById('l-dist').textContent = dist.toFixed(1) + 'm';
+  document.getElementById('l-math').textContent =
+`TOF ≈ ${range}m ÷ (${ammo.mv} m/s × 0.85) = ${t.toFixed(3)}s
+Lead dist = ${spd} m/s × ${t.toFixed(3)}s × ${dir} = ${dist.toFixed(3)}m
+Lead mils = (${dist.toFixed(3)} ÷ ${range}) × 1000 = ${mils.toFixed(3)} mildots`;
+}
+
+renderNav();
+navigate('overview');
+</script>
+</body>
+</html>
